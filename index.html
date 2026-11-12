@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akasorxdxd Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the whole page behaves like an animation workspace. Scrolling scrubs a
+   timeline in the header, the hero is a live 3D viewport with an idling character,
+   onion-skinned name and a keyframe riding a motion path. Single dark theme. */
+:root {
+  --bg: #141a18;
+  --bg-2: #1b2321;
+  --panel: #202a27;
+  --line: #33413c;
+  --text: #e9eeeb;
+  --muted: #9aa8a2;
+  --sage: #8fb0a0;
+  --key: #f5b335;
+  --play: #5fb0ff;
+  --font-display: "Chakra Petch", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --mx: 0; --my: 0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.65; overflow-x: hidden; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--play); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
+::selection { background: var(--key); color: #1a1204; }
+
+/* ---------- Loader: a playhead sweeps 48 frames, then the shutters open ---------- */
+.loader { position: fixed; inset: 0; z-index: 100; pointer-events: none; animation: ldFailsafe 0s 3s forwards; }
+.ld-top, .ld-bot { position: absolute; left: 0; right: 0; height: 50.5%; background: #0e1312; transition: transform .75s cubic-bezier(.77,0,.18,1); }
+.ld-top { top: 0; border-bottom: 1px solid var(--line); }
+.ld-bot { bottom: 0; }
+.ld-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 86vw); display: grid; gap: 14px; transition: opacity .3s; }
+.ld-name { font: 700 clamp(30px, 6vw, 52px)/1 var(--font-display); letter-spacing: .01em; }
+.ld-track { position: relative; height: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10.4%); }
+.ld-key { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; transform: rotate(45deg); border: 2px solid var(--muted); background: #0e1312; transition: background .15s, border-color .15s; }
+.ld-key.on { background: var(--key); border-color: var(--key); }
+.ld-head { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--play); left: 0; }
+.ld-frame { font: 500 13px var(--font-mono); color: var(--muted); }
+.ld-frame b { color: var(--play); font-weight: 500; }
+.loader.open .ld-top { transform: translateY(-101%); }
+.loader.open .ld-bot { transform: translateY(101%); }
+.loader.open .ld-center { opacity: 0; }
+@keyframes ldFailsafe { to { visibility: hidden; } }
+
+/* ---------- Header with scroll timeline ---------- */
+.topbar { position: fixed; inset: 0 0 auto; z-index: 50; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(10px); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 54px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 18px var(--font-display); text-decoration: none; }
+.brand-key { width: 12px; height: 12px; background: var(--key); transform: rotate(45deg); border-radius: 2px; box-shadow: 0 0 14px var(--key); }
+.nav { display: flex; gap: 4px; }
+.nav a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 6px; font-size: 15px; transition: color .2s, background .2s; }
+.nav a:hover, .nav a.active { color: var(--text); background: var(--panel); }
+.readout { font: 500 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.readout b { color: var(--play); font-weight: 500; }
+.scrub { position: relative; height: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--line) 80%, transparent) 0 1px, transparent 1px 2.5%); }
+.scrub-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--play) 22%, transparent)); }
+.scrub-head { position: absolute; top: -3px; bottom: -3px; width: 2px; left: 0; background: var(--play); box-shadow: 0 0 10px var(--play); }
+.scrub-mark { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; transform: rotate(45deg); background: var(--bg); border: 1.5px solid var(--muted); transition: background .2s, border-color .2s; }
+.scrub-mark.passed { background: var(--key); border-color: var(--key); }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; min-height: clamp(660px, 94vh, 920px); padding-top: 72px; overflow: hidden; isolation: isolate; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--bg)); z-index: -1; }
+.mpath { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: visible; }
+.mpath path { fill: none; stroke: color-mix(in srgb, var(--key) 55%, transparent); stroke-width: 1.5; stroke-dasharray: 2 7; }
+.mpath .handle { stroke: color-mix(in srgb, var(--muted) 50%, transparent); stroke-width: 1; stroke-dasharray: none; }
+.mpath circle { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+.rider { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; z-index: 1; pointer-events: none;
+  background: var(--key); transform: rotate(45deg); border-radius: 2px; box-shadow: 0 0 22px var(--key), 0 0 4px #fff8; }
+
+.hero-inner { position: relative; height: clamp(588px, calc(94vh - 72px), 848px); }
+.role { position: absolute; top: 7%; left: 0; z-index: 3; margin: 0; display: flex; align-items: center; gap: 10px;
+  font: 500 clamp(16px, 1.6vw, 20px) var(--font-display); color: var(--sage); letter-spacing: .02em; }
+.rec { width: 10px; height: 10px; border-radius: 50%; background: #ff5a4f; box-shadow: 0 0 12px #ff5a4f; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+.name { position: absolute; left: -0.04em; top: 13%; z-index: 1; margin: 0; white-space: nowrap;
+  font: 700 clamp(60px, 10.6vw, 164px)/0.92 var(--font-display); letter-spacing: -0.02em; }
+.name .ghost { position: absolute; inset: 0; pointer-events: none; color: transparent; -webkit-text-stroke: 1.5px currentColor; }
+.name .g1 { color: transparent; -webkit-text-stroke-color: color-mix(in srgb, var(--play) 70%, transparent); transform: translate(calc(-0.09em + var(--mx) * -10px), calc(var(--my) * -6px)); opacity: .55; }
+.name .g2 { -webkit-text-stroke-color: color-mix(in srgb, #63d38a 60%, transparent); transform: translate(calc(-0.18em + var(--mx) * -20px), calc(var(--my) * -12px)); opacity: .3; }
+.letters { position: relative; display: inline-flex; }
+.ch { display: inline-block; transform-origin: 50% 100%; background: linear-gradient(180deg, #fff 30%, #b9c9c1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro .ch { animation: drop .9s cubic-bezier(.2,.9,.25,1.25) both; animation-delay: calc(var(--i) * 55ms + 1.15s); }
+@keyframes drop {
+  0% { transform: translateY(-120%) scaleY(1.35) scaleX(.8); opacity: 0; }
+  55% { transform: translateY(6%) scaleY(.72) scaleX(1.2); opacity: 1; }
+  75% { transform: translateY(-8%) scaleY(1.08) scaleX(.94); }
+  100% { transform: none; }
+}
+.ch.squash { animation: squash .6s cubic-bezier(.3,.7,.3,1.3); }
+@keyframes squash {
+  0% { transform: none; }
+  25% { transform: translateY(-22%) scaleY(1.25) scaleX(.85); }
+  55% { transform: translateY(4%) scaleY(.75) scaleX(1.18); }
+  80% { transform: translateY(-3%) scaleY(1.05) scaleX(.97); }
+  100% { transform: none; }
+}
+
+.copy { position: absolute; left: 0; bottom: 9%; z-index: 3; width: min(470px, 44%); }
+.lede { font-size: 18px; margin: 0 0 24px; text-shadow: 0 2px 20px var(--bg); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { position: relative; overflow: hidden; font: 600 16px var(--font-body); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 10px;
+  padding: 13px 24px; border-radius: 10px; border: 1px solid var(--key); background: var(--key); color: #1d1405; transition: transform .2s, box-shadow .2s; }
+.btn:hover { box-shadow: 0 10px 40px -8px var(--key); transform: translateY(-2px); }
+.btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #fff8 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s; }
+.btn:hover::after { transform: translateX(120%); }
+.btn .kd { width: 9px; height: 9px; background: #1d1405; transform: rotate(45deg); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.facts li { font-size: 14px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+
+.stage { position: absolute; right: -4%; bottom: 0; width: min(540px, 45%); height: 96%; z-index: 2; perspective: 900px; }
+.rig { position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateY(calc(var(--mx) * 10deg)) rotateX(calc(var(--my) * -6deg)); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+.char { position: absolute; left: 50%; bottom: 4%; height: 86%; aspect-ratio: 535 / 760; transform: translateX(-50%) translateZ(40px); z-index: 2; }
+.char img { width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 98%); mask-image: linear-gradient(to bottom, #000 72%, transparent 98%); filter: drop-shadow(0 30px 40px #0009) drop-shadow(0 0 1px #fff3); transform-origin: 50% 100%; animation: idle 3.2s ease-in-out infinite; }
+@keyframes idle { 0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); } 50% { transform: translateY(-14px) rotate(-1.2deg) scaleY(1.012); } }
+.glow { position: absolute; left: 50%; top: 42%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--sage) 45%, transparent), transparent); filter: blur(10px); animation: pulse 3.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .6; transform: translate(-50%, -50%) scale(1.06); } }
+.shadow { position: absolute; left: 50%; bottom: 3%; width: 46%; height: 26px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, #000b, transparent); z-index: 1; animation: shad 3.2s ease-in-out infinite; }
+@keyframes shad { 50% { transform: translateX(-50%) scale(.82); opacity: .7; } }
+.orb { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 2px; transform: rotate(45deg); border: 2px solid var(--key); background: var(--bg); }
+.orb.fill { background: var(--key); box-shadow: 0 0 16px var(--key); }
+.vp-tag { position: absolute; top: 4%; right: 2%; z-index: 3; font: 500 12px var(--font-mono); color: var(--muted); text-align: right; line-height: 1.6; }
+.vp-tag b { color: var(--key); font-weight: 500; }
+.gizmo { position: absolute; top: 12%; right: 4%; width: 64px; height: 64px; z-index: 3; }
+.scroll-cue { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; display: grid; justify-items: center; gap: 6px; text-decoration: none; font-size: 13px; color: var(--muted); }
+.scroll-cue i { width: 2px; height: 34px; background: linear-gradient(var(--play), transparent); animation: cue 1.6s ease-in-out infinite; transform-origin: top; }
+@keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* ---------- Marquee ---------- */
+.marquee { position: relative; padding: 26px 0; border-block: 1px solid var(--line); background: var(--bg-2); overflow: hidden; }
+.mrow { display: flex; width: max-content; will-change: transform; }
+.mrow + .mrow { margin-top: 6px; }
+.mrow span { font: 700 clamp(34px, 6vw, 76px)/1.1 var(--font-display); padding: 0 .35em; white-space: nowrap; display: inline-flex; align-items: center; gap: .5em; }
+.mrow span::after { content: ""; width: .32em; height: .32em; background: var(--key); transform: rotate(45deg); border-radius: 2px; flex: none; }
+.mrow.outline span { color: transparent; -webkit-text-stroke: 1.5px var(--muted); }
+.mrow.outline span::after { background: transparent; border: 2px solid var(--play); }
+
+/* ---------- Sections ---------- */
+section.block { padding: 110px 0 40px; scroll-margin-top: 60px; }
+.sh { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 12px 28px; margin-bottom: 36px; }
+.sh .idx { font: 500 13px var(--font-mono); color: var(--key); grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.sh .idx::after { content: ""; height: 1px; width: 80px; background: linear-gradient(90deg, var(--key), transparent); }
+.sh h2 { font: 700 clamp(40px, 6.5vw, 84px)/1 var(--font-display); margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
+.sh p { margin: 0 0 8px; color: var(--muted); max-width: 30em; justify-self: end; text-align: right; }
+
+/* Reel */
+.reel { display: grid; grid-template-columns: 1.333fr 1.445fr; gap: 24px; }
+.clip { margin: 0; display: flex; flex-direction: column; }
+.screen { position: relative; border-radius: 14px; overflow: hidden; background: #2a2d30; aspect-ratio: var(--ar); box-shadow: 0 30px 60px -30px #000c; transform: translateZ(0); }
+.screen video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2,.8,.2,1), filter .4s; }
+.clip:hover .screen video { transform: scale(1.035); }
+.screen::before, .screen::after { content: ""; position: absolute; width: 26px; height: 26px; z-index: 2; border: 2px solid var(--key); pointer-events: none; transition: all .35s cubic-bezier(.2,.8,.2,1); }
+.screen::before { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+.screen::after { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+.clip:hover .screen::before { top: 8px; left: 8px; width: 40px; height: 40px; }
+.clip:hover .screen::after { bottom: 8px; right: 8px; width: 40px; height: 40px; }
+.hud { position: absolute; top: 14px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 8px; font: 500 12px var(--font-mono); color: #fff; background: #0009; padding: 4px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.hud .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; animation: blink 1.2s steps(2) infinite; }
+.hud.paused .dot { animation: none; background: var(--muted); }
+.tl { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; margin-top: 12px; }
+.tl-play { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; display: grid; place-items: center; transition: border-color .2s; }
+.tl-play:hover { border-color: var(--key); }
+.tl-range { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; cursor: ew-resize; border-radius: 6px;
+  background:
+    linear-gradient(var(--play), var(--play)) 0 50% / var(--p, 0%) 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 5%) 0 100% / 100% 8px no-repeat,
+    var(--panel); }
+.tl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 26px; border-radius: 2px; background: var(--play); box-shadow: 0 0 10px var(--play); border: 0; }
+.tl-range::-moz-range-thumb { width: 4px; height: 26px; border-radius: 2px; background: var(--play); border: 0; }
+.tl-time { font: 500 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.clip figcaption { padding: 16px 2px 0; }
+.clip h3, .model h3 { font: 600 22px/1.3 var(--font-display); margin: 0 0 4px; }
+.clip p, .model p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* Models */
+.models { display: grid; grid-template-columns: 1.63fr 1fr; gap: 24px; }
+.model { margin: 0; perspective: 1000px; }
+.model.wide { grid-column: 1 / -1; }
+.tilt { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: zoom-in; background: #2a2c31;
+  transform: rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); transition: transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s; transform-style: preserve-3d; }
+.tilt:hover { box-shadow: 0 40px 70px -35px #000, 0 0 0 1px color-mix(in srgb, var(--key) 50%, transparent); }
+.tilt img { width: 100%; height: auto; }
+.tilt .glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), #ffffff2e, transparent 45%); }
+.tilt:hover .glare { opacity: 1; }
+.tilt .zoom { position: absolute; right: 12px; top: 12px; font: 500 12px var(--font-mono); background: #000a; color: #fff; padding: 4px 9px; border-radius: 6px; opacity: 0; transform: translateY(-6px); transition: all .3s; }
+.tilt:hover .zoom, .tilt:focus-visible .zoom { opacity: 1; transform: none; }
+.model figcaption { padding: 14px 2px 0; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.model .from { font: 500 12px var(--font-mono); color: var(--sage); }
+
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: #070a09e6; backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+.lightbox.open { opacity: 1; visibility: visible; transition: opacity .3s; }
+.lightbox img { max-height: 86vh; width: auto; border-radius: 12px; transform: scale(.94); transition: transform .4s cubic-bezier(.2,.9,.25,1.2); }
+.lightbox.open img { transform: none; }
+.lb-close { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 22px; cursor: pointer; }
+.lb-cap { position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 15px; }
+
+/* Skills */
+.skills { display: grid; grid-template-columns: 300px 1fr; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
+.outliner { border-right: 1px solid var(--line); padding: 12px 8px 16px; background: var(--bg-2); }
+.ol-title { font: 500 12px var(--font-mono); color: var(--muted); padding: 2px 10px 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree .group { font-size: 13px; color: var(--muted); padding: 8px 10px 2px; }
+.tree .root { font: 600 15px var(--font-display); color: var(--text); padding-top: 4px; }
+.skill-btn { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; font: 500 15px var(--font-body); color: var(--text);
+  background: transparent; border: 0; border-radius: 7px; padding: 8px 10px 8px 30px; cursor: pointer; position: relative; transition: background .2s; }
+.skill-btn::before { content: ""; position: absolute; left: 16px; top: 0; bottom: 50%; width: 9px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.skill-btn:hover { background: var(--panel); }
+.skill-btn[aria-selected="true"] { background: color-mix(in srgb, var(--play) 24%, var(--panel)); }
+.skill-btn .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.skill-btn .interp { margin-left: auto; font: 500 11px var(--font-mono); color: var(--muted); }
+.props { padding: 0 0 30px; min-width: 0; }
+.graph { position: relative; height: 210px; border-bottom: 1px solid var(--line); background: #171e1c; overflow: hidden; }
+.graph svg { width: 100%; height: 100%; display: block; }
+.graph .gl { stroke: #ffffff0d; }
+.graph .gl.mid { stroke: #ffffff1c; }
+.graph .curve { fill: none; stroke: var(--cc, var(--key)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--cc, var(--key))); }
+.graph .kp { fill: #171e1c; stroke: var(--text); stroke-width: 2; }
+.graph .runner { fill: var(--cc, var(--key)); }
+.graph-label { position: absolute; right: 16px; bottom: 10px; font: 500 12px var(--font-mono); color: var(--muted); }
+.graph-label b { color: var(--text); font-weight: 500; }
+.props-body { padding: 26px 30px 0; }
+.props h3 { font: 700 34px/1.2 var(--font-display); margin: 0 0 6px; }
+.props .desc { color: var(--muted); margin: 0 0 20px; max-width: 40em; }
+.props h4 { font-size: 14px; font-weight: 600; color: var(--sage); margin: 0 0 8px; }
+.props ul.can { margin: 0 0 22px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.props ul.can li { display: flex; gap: 10px; align-items: baseline; }
+.props ul.can li::before { content: ""; width: 8px; height: 8px; flex: none; transform: translateY(-1px) rotate(45deg); background: var(--key); border-radius: 1px; }
+.props-body.swap > * { animation: swapIn .5s cubic-bezier(.2,.9,.25,1.1) both; }
+.props-body.swap > *:nth-child(2) { animation-delay: .04s; } .props-body.swap > *:nth-child(3) { animation-delay: .08s; } .props-body.swap > *:nth-child(4) { animation-delay: .12s; }
+@keyframes swapIn { from { opacity: 0; transform: translateX(24px); } }
+.used { display: flex; flex-wrap: wrap; gap: 8px; }
+.used a { font-size: 14px; text-decoration: none; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; transition: border-color .2s; }
+.used a:hover { border-color: var(--key); }
+
+/* Footer */
+footer { padding: 120px 0 36px; overflow: hidden; }
+.big-name { font: 700 clamp(56px, 15vw, 220px)/.9 var(--font-display); letter-spacing: -0.03em; margin: 0 0 24px; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 1.5px var(--line); background: linear-gradient(90deg, var(--key), var(--play)) 0 0 / var(--fill, 0%) 100% no-repeat; -webkit-background-clip: text; background-clip: text; }
+.foot-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.to-top { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.to-top:hover { border-color: var(--key); }
+
+/* Reveal on scroll: only items below the first screen start hidden */
+.rv { opacity: 0; transform: translateY(70px) scale(.96); clip-path: inset(0 0 25% 0 round 14px); transition: opacity .9s, transform 1s cubic-bezier(.2,.8,.2,1), clip-path 1s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+.rv.in { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); }
+
+/* Cursor */
+.cursor, .cursor-dot { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; }
+.cursor { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1.5px solid var(--key); border-radius: 5px; transform: rotate(45deg); transition: width .25s, height .25s, margin .25s, background .25s, border-color .25s; mix-blend-mode: difference; }
+.cursor.hover { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: color-mix(in srgb, var(--key) 25%, transparent); }
+.cursor-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--key); border-radius: 50%; }
+@media (hover: none), (pointer: coarse) { .cursor, .cursor-dot { display: none; } }
+@media (hover: hover) and (pointer: fine) { body.has-cursor, body.has-cursor a, body.has-cursor button, body.has-cursor input { cursor: none; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .nav { display: none; }
+  .hero { min-height: 0; }
+  .hero-inner { height: auto; display: flex; flex-direction: column; padding: 28px 0 70px; }
+  .role, .name, .copy, .stage { position: relative; inset: auto; }
+  .name { font-size: 15.5vw; margin: 8px 0 0; }
+  .stage { width: 100%; height: 440px; order: 3; margin-top: 8px; }
+  .copy { width: 100%; order: 4; margin-top: 8px; }
+  .reel, .models { grid-template-columns: 1fr; }
+  .sh { grid-template-columns: 1fr; }
+  .sh p { justify-self: start; text-align: left; }
+  .skills { grid-template-columns: 1fr; }
+  .outliner { border-right: 0; border-bottom: 1px solid var(--line); }
+  .mpath, .rider { display: none; }
+}
+@media (max-width: 480px) {
+  .readout { font-size: 12px; }
+  .props-body { padding: 20px 20px 0; }
+  .stage { height: 380px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .loader { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="ld-top"></div><div class="ld-bot"></div>
+  <div class="ld-center">
+    <div class="ld-name">Akasorxdxd</div>
+    <div class="ld-track" id="ldTrack"><div class="ld-head" id="ldHead"></div></div>
+    <div class="ld-frame">loading frame <b id="ldFrame">000</b> / 048</div>
+  </div>
+</div>
+
+<div class="cursor" id="cursor"></div><div class="cursor-dot" id="cursorDot"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-key" aria-hidden="true"></span>Akasorxdxd</a>
+    <nav class="nav" aria-label="เมนู">
+      <a href="#reel">ผลงาน</a>
+      <a href="#models">โมเดล</a>
+      <a href="#skills">สกิล</a>
+    </nav>
+    <span class="readout" aria-hidden="true">frame <b id="sf">000</b> / 240</span>
+  </div>
+  <div class="scrub" id="scrub" aria-hidden="true"><div class="scrub-fill" id="sfill"></div><div class="scrub-head" id="shead"></div></div>
+</header>
+
+<main id="top">
+  <section class="hero intro" id="hero">
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <svg class="mpath" id="mpath" aria-hidden="true"></svg>
+    <span class="rider" id="rider" aria-hidden="true"></span>
+
+    <div class="wrap hero-inner">
+      <p class="role"><span class="rec" aria-hidden="true"></span>Roblox Animator / Rigger</p>
+      <h1 class="name" aria-label="Akasorxdxd">
+        <span class="ghost g2" aria-hidden="true">Akasorxdxd</span>
+        <span class="ghost g1" aria-hidden="true">Akasorxdxd</span>
+        <span class="letters" id="letters" aria-hidden="true"></span>
+      </h1>
+
+      <div class="stage" id="stage">
+        <div class="vp-tag">User Perspective<br><b>Idle</b> · loop · 96f</div>
+        <svg class="gizmo" id="gizmo" viewBox="-32 -32 64 64" aria-hidden="true"></svg>
+        <div class="rig" id="rig">
+          <div class="glow"></div>
+          <div class="shadow"></div>
+          <div class="char"><img src="avatar.png" alt="ตัวละครประจำตัว ผมสีเขียวเทา ใส่หมวกทรงสูงใบเล็กและแว่นกันแดดบนหัว เสื้อสีเทา"></div>
+        </div>
+      </div>
+
+      <div class="copy">
+        <p class="lede">ทำแอนิเมชันและริกตัวละครให้เกม Roblox ตั้งแต่ท่ายืนธรรมดาไปจนถึงท่าใช้อาวุธ ปั้นท่าใน Blender แล้วนำเข้า Roblox ให้ตัวละครขยับได้ลื่นและมีน้ำหนักในเกมจริง</p>
+        <div class="actions">
+          <a class="btn" href="#reel"><span class="kd" aria-hidden="true"></span>ดูผลงาน</a>
+        </div>
+        <ul class="facts">
+          <li>R6 rig</li>
+          <li>Blender → Roblox Studio</li>
+          <li>เขียนเว็บ HTML / CSS</li>
+        </ul>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#reel">เลื่อนลง<i aria-hidden="true"></i></a>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="mrow" id="m1"></div>
+    <div class="mrow outline" id="m2"></div>
+  </div>
+
+  <section class="block" id="reel">
+    <div class="wrap">
+      <div class="sh">
+        <span class="idx">f 060 · Animation</span>
+        <h2>ผลงานแอนิเมชัน</h2>
+        <p>คลิปจริงจากงานที่ทำ ตัวละคร R6 ทั้งหมด ลากไทม์ไลน์ใต้คลิปเพื่อดูทีละช็อตได้</p>
+      </div>
+      <div class="reel">
+        <figure class="clip rv" style="--ar: 4 / 3">
+          <div class="screen">
+            <video src="sniper-anim.mp4" poster="sniper-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="ท่าย่อเล็งและยกปืนสไนเปอร์"></video>
+            <div class="hud"><span class="dot"></span><span class="fc">f 0000</span></div>
+          </div>
+          <div class="tl">
+            <button class="tl-play" type="button" aria-label="หยุดคลิป"></button>
+            <input class="tl-range" type="range" min="0" max="1000" value="0" aria-label="เลื่อนเวลาคลิปท่าเล็งสไนเปอร์">
+            <span class="tl-time">0.0s</span>
+          </div>
+          <figcaption>
+            <h3>ท่าเล็งสไนเปอร์</h3>
+            <p>ย่อตัวเล็งปืนแล้วยกปืนขึ้นตั้ง สลับกันเป็นลูป</p>
+          </figcaption>
+        </figure>
+        <figure class="clip rv" style="--ar: 1280 / 886; --d: .12s">
+          <div class="screen">
+            <video src="blender-anim.mp4" poster="blender-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="ทำท่าตัวละคร R6 ใน Blender"></video>
+            <div class="hud"><span class="dot"></span><span class="fc">f 0000</span></div>
+          </div>
+          <div class="tl">
+            <button class="tl-play" type="button" aria-label="หยุดคลิป"></button>
+            <input class="tl-range" type="range" min="0" max="1000" value="0" aria-label="เลื่อนเวลาคลิปทำท่าใน Blender">
+            <span class="tl-time">0.0s</span>
+          </div>
+          <figcaption>
+            <h3>ทำท่าใน Blender</h3>
+            <p>ดูท่าจากสองมุมพร้อมกัน คีย์เฟรมอยู่ใน Dope Sheet ด้านล่าง ริกมีตัวควบคุม IK ที่แขนขา</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="models">
+    <div class="wrap">
+      <div class="sh">
+        <span class="idx">f 120 · Modeling</span>
+        <h2>โมเดล</h2>
+        <p>อาวุธและอุปกรณ์ที่ปั้นให้เกม Outland กดที่รูปเพื่อดูขนาดเต็ม</p>
+      </div>
+      <div class="models">
+        <figure class="model wide rv">
+          <button class="tilt" type="button" data-full="model-breach.jpg" data-cap="Breach Charge">
+            <img src="model-breach.jpg" alt="ระเบิด Breach Charge สีเขียวทหาร มีหน้าจอตั้งเวลา สายไฟแดงน้ำเงิน และสายรัดสีดำ มองจากสามมุม" loading="lazy">
+            <span class="glare"></span><span class="zoom">ขยาย</span>
+          </button>
+          <figcaption><div><h3>Breach Charge</h3><p>ระเบิดพังประตู มีหน้าจอตั้งเวลาและสายไฟ</p></div><span class="from">Outland · prop</span></figcaption>
+        </figure>
+        <figure class="model rv">
+          <button class="tilt" type="button" data-full="model-sniper.jpg" data-cap="Sniper Rifle OL-2000V">
+            <img src="model-sniper.jpg" alt="ปืนสไนเปอร์ OL-2000V สีดำ ลายไฟสีฟ้าอมเขียว พร้อมกล้องเล็ง มองจากสองด้าน" loading="lazy">
+            <span class="glare"></span><span class="zoom">ขยาย</span>
+          </button>
+          <figcaption><div><h3>Sniper Rifle OL-2000V</h3><p>ปืนสไนเปอร์แนวไซไฟ ไฟเรืองแสงบนลำกล้องและกล้องเล็ง</p></div><span class="from">Outland · weapon</span></figcaption>
+        </figure>
+        <figure class="model rv" style="--d: .12s">
+          <button class="tilt" type="button" data-full="model-syringe.jpg" data-cap="Syringe">
+            <img src="model-syringe.jpg" alt="เข็มฉีดยาสีขาวเทา หลอดน้ำยาสีเขียว ปุ่มกดสีแดง มองจากสามมุม" loading="lazy">
+            <span class="glare"></span><span class="zoom">ขยาย</span>
+          </button>
+          <figcaption><div><h3>Syringe</h3><p>เข็มฉีดฟื้นพลัง หลอดน้ำยาสีเขียวพร้อมขีดวัดปริมาณ</p></div><span class="from">Outland · item</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="skills">
+    <div class="wrap">
+      <div class="sh">
+        <span class="idx">f 180 · Skills</span>
+        <h2>สกิล</h2>
+        <p>เลือกสกิลทางซ้าย แต่ละอันมีเส้นกราฟ interpolation ประจำตัวแบบใน Graph Editor</p>
+      </div>
+      <div class="skills rv">
+        <div class="outliner">
+          <div class="ol-title">Outliner</div>
+          <ul class="tree" role="tablist" aria-label="สกิล" aria-orientation="vertical">
+            <li class="group root">Akasorxdxd</li>
+            <li class="group">Animation</li>
+            <li><button class="skill-btn" role="tab" id="tab-anim" aria-selected="true" aria-controls="props" data-skill="anim" style="--c:#f5b335"><span class="dot"></span>Roblox Animation<span class="interp">Elastic</span></button></li>
+            <li><button class="skill-btn" role="tab" id="tab-rig" aria-selected="false" aria-controls="props" data-skill="rig" tabindex="-1" style="--c:#8fb0a0"><span class="dot"></span>Rigging<span class="interp">Constant</span></button></li>
+            <li class="group">3D</li>
+            <li><button class="skill-btn" role="tab" id="tab-blender" aria-selected="false" aria-controls="props" data-skill="blender" tabindex="-1" style="--c:#ee8240"><span class="dot"></span>Blender<span class="interp">Bezier</span></button></li>
+            <li class="group">Web</li>
+            <li><button class="skill-btn" role="tab" id="tab-html" aria-selected="false" aria-controls="props" data-skill="html" tabindex="-1" style="--c:#ec6a4e"><span class="dot"></span>HTML<span class="interp">Linear</span></button></li>
+            <li><button class="skill-btn" role="tab" id="tab-css" aria-selected="false" aria-controls="props" data-skill="css" tabindex="-1" style="--c:#5fb0ff"><span class="dot"></span>CSS<span class="interp">Ease Out</span></button></li>
+          </ul>
+        </div>
+        <div class="props" id="props" role="tabpanel" aria-labelledby="tab-anim">
+          <div class="graph" aria-hidden="true">
+            <span class="graph-label" id="glabel">Graph Editor · <b>Elastic</b></span>
+            <svg id="graph" viewBox="0 0 600 210" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="props-body" id="pbody">
+            <h3>Roblox Animation</h3>
+            <p class="desc">ทำท่าทางตัวละครสำหรับเกมต่อสู้และเกมแนวอื่นบน Roblox ให้ดูมีน้ำหนักและอ่านท่าออกง่ายตอนเล่น</p>
+            <div><h4>ทำอะไรได้</h4>
+            <ul class="can"><li>ท่าพื้นฐาน ยืน เดิน วิ่ง</li><li>คอมโบโจมตีและท่าสกิล</li><li>ท่าใช้อาวุธ เช่น ฟันดาบ เล็งปืน</li><li>ใส่จังหวะง้างก่อนออกท่าและส่งแรงตาม ให้ท่ามีพลัง</li></ul></div>
+            <div><h4>ดูงานจริง</h4><div class="used"><a href="#reel">คลิปแอนิเมชัน</a></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="big-name" id="bigName">Akasorxdxd</p>
+    <div class="foot-row">
+      <span>Roblox Animator / Rigger · หน้านี้เขียนเองด้วย HTML + CSS</span>
+      <button class="to-top" type="button" id="toTop">กลับขึ้นบน</button>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="ภาพโมเดลขนาดเต็ม">
+  <button class="lb-close" id="lbClose" type="button" aria-label="ปิด">×</button>
+  <img id="lbImg" alt="">
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const $ = s => document.querySelector(s);
+  const root = document.documentElement;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- Hero letters ---------- */
+  const NAME = "Akasorxdxd";
+  const letters = $("#letters");
+  letters.innerHTML = [...NAME].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join("");
+  letters.querySelectorAll(".ch").forEach(ch => {
+    ch.addEventListener("mouseenter", () => { if (reduce) return; ch.classList.remove("squash"); void ch.offsetWidth; ch.classList.add("squash"); });
+    ch.addEventListener("animationend", e => { if (e.animationName === "squash") ch.classList.remove("squash"); });
+  });
+  setTimeout(() => $("#hero").classList.remove("intro"), 2600);
+
+  /* ---------- Loader ---------- */
+  const loader = $("#loader");
+  if (reduce) { loader.remove(); $("#hero").classList.remove("intro"); }
+  else {
+    const track = $("#ldTrack"), head = $("#ldHead"), lf = $("#ldFrame");
+    const keyFrames = [0, 8, 14, 22, 30, 38, 48];
+    const kEls = keyFrames.map(f => { const k = document.createElement("span"); k.className = "ld-key"; k.style.left = (f / 48 * 100) + "%"; track.appendChild(k); return k; });
+    const t0 = performance.now(), dur = 1000;
+    const tick = now => {
+      const p = clamp((now - t0) / dur, 0, 1), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, f = e * 48;
+      head.style.left = (e * 100) + "%"; lf.textContent = String(Math.round(f)).padStart(3, "0");
+      kEls.forEach((k, i) => k.classList.toggle("on", f >= keyFrames[i] - .3));
+      if (p < 1) requestAnimationFrame(tick);
+      else { loader.classList.add("open"); setTimeout(() => loader.remove(), 900); }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- Mouse tracking ---------- */
+  let mx = 0, my = 0, tmx = 0, tmy = 0, px = innerWidth / 2, py = innerHeight / 2;
+  addEventListener("pointermove", e => {
+    px = e.clientX; py = e.clientY;
+    tmx = (e.clientX / innerWidth) * 2 - 1; tmy = (e.clientY / innerHeight) * 2 - 1;
+  }, { passive: true });
+
+  /* ---------- Custom cursor ---------- */
+  const cur = $("#cursor"), dot = $("#cursorDot");
+  let cx = px, cy = py;
+  if (finePointer && !reduce) {
+    document.body.classList.add("has-cursor");
+    document.addEventListener("pointerover", e => cur.classList.toggle("hover", !!e.target.closest("a, button, input, .ch")));
+  } else { cur.remove(); dot.remove(); }
+
+  /* ---------- Background viewport grid ---------- */
+  const bg = $("#bg"), bctx = bg.getContext("2d");
+  let bw = 0, bh = 0;
+  const dust = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), s: Math.random() }));
+  function sizeBg() { const d = devicePixelRatio || 1, r = bg.getBoundingClientRect(); bw = r.width; bh = r.height; bg.width = bw * d; bg.height = bh * d; bctx.setTransform(d, 0, 0, d, 0, 0); }
+  function drawBg(t) {
+    const c = bctx; c.clearRect(0, 0, bw, bh);
+    const hz = bh * 0.6, vx = bw * (0.58 + mx * 0.04), vy = hz + my * 10;
+    const sky = c.createRadialGradient(bw * .7, bh * .45, 10, bw * .7, bh * .45, bw * .7);
+    sky.addColorStop(0, "rgba(143,176,160,0.16)"); sky.addColorStop(1, "rgba(20,26,24,0)");
+    c.fillStyle = sky; c.fillRect(0, 0, bw, bh);
+    // floor lines converging to the vanishing point
+    c.lineWidth = 1;
+    for (let i = -24; i <= 24; i++) {
+      const x = vx + i * bw * 0.09;
+      const g = c.createLinearGradient(0, vy, 0, bh);
+      g.addColorStop(0, "rgba(154,168,162,0)"); g.addColorStop(1, i === 0 ? "rgba(95,176,255,0.55)" : "rgba(154,168,162,0.22)");
+      c.strokeStyle = g; c.beginPath(); c.moveTo(vx, vy); c.lineTo(vx + (x - vx) * 6, bh + (bh - vy) * 5); c.stroke();
+    }
+    // horizontal lines scrolling toward the viewer
+    const speed = reduce ? 0 : t * 0.00012;
+    for (let i = 0; i < 18; i++) {
+      const z = ((i / 18) + speed) % 1, p = Math.pow(z, 2.6);
+      const y = vy + (bh - vy) * p * 1.05;
+      c.strokeStyle = `rgba(154,168,162,${0.04 + p * 0.22})`;
+      c.beginPath(); c.moveTo(0, y); c.lineTo(bw, y); c.stroke();
+    }
+    // red X axis line like a 3D viewport
+    c.strokeStyle = "rgba(229,96,90,0.45)"; c.beginPath(); c.moveTo(0, vy + (bh - vy) * 0.18); c.lineTo(bw, vy + (bh - vy) * 0.18); c.stroke();
+    // dust
+    dust.forEach(d => {
+      const y = ((d.y - (reduce ? 0 : t * 0.00002 * (0.3 + d.z))) % 1 + 1) % 1;
+      const x = d.x * bw + mx * 18 * d.z, yy = y * bh * 0.95 + my * 10 * d.z;
+      c.fillStyle = d.s > .85 ? `rgba(245,179,53,${0.25 + d.z * .4})` : `rgba(233,238,235,${0.08 + d.z * .25})`;
+      c.fillRect(x, yy, 1 + d.z * 1.6, 1 + d.z * 1.6);
+    });
+  }
+
+  /* ---------- Motion path with a riding keyframe ---------- */
+  const svg = $("#mpath"), rider = $("#rider");
+  let pathEl = null, pathLen = 0;
+  function buildPath() {
+    const r = svg.getBoundingClientRect(), w = r.width, h = r.height;
+    const P = [[w * .02, h * .80], [w * .30, h * .95], [w * .38, h * .30], [w * .62, h * .26], [w * .86, h * .20], [w * .80, h * .86], [w * 1.02, h * .74]];
+    const d = `M${P[0]} C${P[1]} ${P[2]} ${P[3]} S${P[5]} ${P[6]}`;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = `<path d="${d}"/>` +
+      `<line class="handle" x1="${P[2][0]}" y1="${P[2][1]}" x2="${P[3][0]}" y2="${P[3][1]}"/>` +
+      `<line class="handle" x1="${P[3][0]}" y1="${P[3][1]}" x2="${P[3][0] * 2 - P[2][0]}" y2="${P[3][1] * 2 - P[2][1]}"/>` +
+      [P[0], P[3], P[6]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="5"/>`).join("");
+    pathEl = svg.querySelector("path"); pathLen = pathEl.getTotalLength();
+  }
+
+  /* ---------- Orbiting keyframes around the character ---------- */
+  const rig = $("#rig"), orbs = [];
+  for (let i = 0; i < 9; i++) { const o = document.createElement("span"); o.className = "orb" + (i % 3 === 0 ? " fill" : ""); rig.appendChild(o); orbs.push(o); }
+  function drawOrbs(t) {
+    const r = rig.getBoundingClientRect(), cxr = r.width / 2, cyr = r.height * 0.55;
+    const rx = r.width * 0.46, ry = r.height * 0.07;
+    orbs.forEach((o, i) => {
+      const a = (reduce ? 0 : t * 0.00045) + i / orbs.length * Math.PI * 2;
+      const z = Math.sin(a), s = 0.65 + (z + 1) * 0.3;
+      o.style.transform = `translate(${cxr + Math.cos(a) * rx}px, ${cyr + z * ry}px) rotate(45deg) scale(${s})`;
+      o.style.zIndex = z > 0 ? 3 : 0; o.style.opacity = 0.35 + (z + 1) * 0.32;
+    });
+  }
+
+  /* ---------- Gizmo that follows the mouse ---------- */
+  const giz = $("#gizmo");
+  function drawGizmo() {
+    const ay = mx * 0.9, ax = my * 0.6;
+    const axes = [["x", [1, 0, 0], "#e5605a"], ["y", [0, 0, 1], "#7ec455"], ["z", [0, 1, 0], "#5a9ef0"]].map(([n, v, c]) => {
+      let [x, y, z] = v;
+      [x, z] = [x * Math.cos(ay) - z * Math.sin(ay), x * Math.sin(ay) + z * Math.cos(ay)];
+      [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)];
+      return { n, x: x * 22, y: -y * 22, z, c };
+    }).sort((a, b) => a.z - b.z);
+    giz.innerHTML = `<circle r="30" fill="#ffffff08"/>` + axes.map(a =>
+      `<line x2="${a.x}" y2="${a.y}" stroke="${a.c}" stroke-width="2.5"/><circle cx="${a.x}" cy="${a.y}" r="7" fill="${a.c}"/><text x="${a.x}" y="${a.y + 3.5}" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#111">${a.n.toUpperCase()}</text>`).join("");
+  }
+
+  /* ---------- Marquee ---------- */
+  const words1 = ["Animation", "Rigging", "Blender", "Roblox Studio", "R6", "Keyframes"];
+  const words2 = ["HTML", "CSS", "Motor6D", "Dope Sheet", "Graph Editor", "Weapons"];
+  const m1 = $("#m1"), m2 = $("#m2");
+  const fill = (el, w) => { const s = w.map(x => `<span>${x}</span>`).join(""); el.innerHTML = s + s + s + s; };
+  fill(m1, words1); fill(m2, words2);
+  let mOff = 0, vel = 0, lastY = scrollY;
+
+  /* ---------- Scroll timeline ---------- */
+  const sf = $("#sf"), shead = $("#shead"), sfill = $("#sfill"), scrub = $("#scrub"), bigName = $("#bigName");
+  const sections = ["reel", "models", "skills"].map(id => document.getElementById(id));
+  const marks = sections.map(() => { const m = document.createElement("span"); m.className = "scrub-mark"; scrub.appendChild(m); return m; });
+  const navLinks = [...document.querySelectorAll(".nav a")];
+  function onScroll() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const p = max > 0 ? scrollY / max : 0;
+    sf.textContent = String(Math.round(p * 240)).padStart(3, "0");
+    shead.style.left = (p * 100) + "%"; sfill.style.width = (p * 100) + "%";
+    let active = -1;
+    sections.forEach((s, i) => {
+      const mp = clamp((s.offsetTop - 60) / max, 0, 1);
+      marks[i].style.left = (mp * 100) + "%";
+      marks[i].classList.toggle("passed", p >= mp - 0.002);
+      if (scrollY + innerHeight * 0.4 >= s.offsetTop) active = i;
+    });
+    navLinks.forEach((a, i) => a.classList.toggle("active", i === active));
+    const fr = bigName.getBoundingClientRect();
+    bigName.style.setProperty("--fill", clamp((innerHeight - fr.top) / (innerHeight * 0.8), 0, 1) * 100 + "%");
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+
+  /* ---------- Reveal on scroll ---------- */
+  const rvs = [...document.querySelectorAll(".rv")];
+  if (reduce || !("IntersectionObserver" in window)) rvs.forEach(el => el.classList.remove("rv"));
+  else {
+    rvs.forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add("in"); });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+    rvs.forEach(el => io.observe(el));
+  }
+
+  /* ---------- Video players with timeline ---------- */
+  const ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" fill="currentColor"/></svg>';
+  const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1 L13 7 L3 13 Z" fill="currentColor"/></svg>';
+  const players = [...document.querySelectorAll(".clip")].map(fig => {
+    const v = fig.querySelector("video"), btn = fig.querySelector(".tl-play"), range = fig.querySelector(".tl-range");
+    const fc = fig.querySelector(".fc"), hud = fig.querySelector(".hud"), tt = fig.querySelector(".tl-time");
+    let dragging = false;
+    const ui = () => { const on = !v.paused; btn.innerHTML = on ? ICON_PAUSE : ICON_PLAY; btn.setAttribute("aria-label", on ? "หยุดคลิป" : "เล่นคลิป"); hud.classList.toggle("paused", !on); };
+    if (reduce) { v.removeAttribute("autoplay"); v.pause(); }
+    v.addEventListener("play", ui); v.addEventListener("pause", ui); ui();
+    btn.addEventListener("click", () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
+    fig.querySelector(".screen").addEventListener("click", () => btn.click());
+    range.addEventListener("input", () => { dragging = true; if (v.duration) v.currentTime = range.value / 1000 * v.duration; });
+    range.addEventListener("change", () => { dragging = false; });
+    return { tick() {
+      const d = v.duration || 0, t = v.currentTime;
+      fc.textContent = "f " + String(Math.floor(t * 30)).padStart(4, "0");
+      tt.textContent = t.toFixed(1) + "s";
+      if (d && !dragging) range.value = Math.round(t / d * 1000);
+      range.style.setProperty("--p", (d ? t / d * 100 : 0) + "%");
+    } };
+  });
+
+  /* ---------- Model tilt + lightbox ---------- */
+  const lb = $("#lightbox"), lbImg = $("#lbImg"), lbCap = $("#lbCap");
+  let lastFocus = null;
+  document.querySelectorAll(".tilt").forEach(t => {
+    t.addEventListener("pointermove", e => {
+      if (reduce || e.pointerType !== "mouse") return;
+      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      t.style.setProperty("--rx", ((x - .5) * 10) + "deg"); t.style.setProperty("--ry", ((.5 - y) * 8) + "deg");
+      t.style.setProperty("--gx", x * 100 + "%"); t.style.setProperty("--gy", y * 100 + "%");
+    });
+    t.addEventListener("pointerleave", () => { t.style.setProperty("--rx", "0deg"); t.style.setProperty("--ry", "0deg"); });
+    t.addEventListener("click", () => {
+      lastFocus = t; lbImg.src = t.dataset.full; lbImg.alt = t.querySelector("img").alt; lbCap.textContent = t.dataset.cap;
+      lb.classList.add("open"); $("#lbClose").focus();
+    });
+  });
+  const closeLb = () => { lb.classList.remove("open"); if (lastFocus) lastFocus.focus(); };
+  $("#lbClose").addEventListener("click", closeLb);
+  lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
+
+  /* ---------- Skills + graph editor ---------- */
+  const CURVES = {
+    anim: { name: "Elastic", col: "#f5b335", f: t => 1 - Math.exp(-6 * t) * Math.cos(13 * t), keys: [0, 1] },
+    rig: { name: "Constant", col: "#8fb0a0", f: t => Math.min(1, Math.floor(t * 5) / 4), keys: [0, .2, .4, .6, .8], step: true },
+    blender: { name: "Bezier", col: "#ee8240", f: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, keys: [0, 1] },
+    html: { name: "Linear", col: "#ec6a4e", f: t => t, keys: [0, .5, 1] },
+    css: { name: "Ease Out", col: "#5fb0ff", f: t => 1 - Math.pow(1 - t, 3), keys: [0, 1] }
+  };
+  const SKILLS = {
+    anim: { title: "Roblox Animation", desc: "ทำท่าทางตัวละครสำหรับเกมต่อสู้และเกมแนวอื่นบน Roblox ให้ดูมีน้ำหนักและอ่านท่าออกง่ายตอนเล่น",
+      can: ["ท่าพื้นฐาน ยืน เดิน วิ่ง", "คอมโบโจมตีและท่าสกิล", "ท่าใช้อาวุธ เช่น ฟันดาบ เล็งปืน", "ใส่จังหวะง้างก่อนออกท่าและส่งแรงตาม ให้ท่ามีพลัง"], used: [["คลิปแอนิเมชัน", "reel"]] },
+    rig: { title: "Rigging", desc: "เตรียมโครงกระดูกตัวละครให้ขยับได้ถูกต้องเมื่อนำเข้า Roblox",
+      can: ["ริกตัวละคร R6 ให้ตรงกับข้อต่อของ Roblox", "ตั้งจุดหมุนข้อต่อ (Motor6D) ไม่ให้ท่าเพี้ยน", "ใส่ตัวควบคุม IK ให้จัดท่าแขนขาง่ายขึ้น", "ริกพร็อพที่ถือในมือ เช่น ปืน ดาบ"], used: [["คลิปทำท่าใน Blender", "reel"]] },
+    blender: { title: "Blender", desc: "เครื่องมือหลักทั้งปั้นท่าและปั้นโมเดล ก่อนส่งเข้า Roblox Studio",
+      can: ["ตั้งคีย์เฟรมและเกลี่ยจังหวะท่าให้ลื่น", "ปั้นโมเดลอาวุธและอุปกรณ์ในเกม", "ส่งออกแอนิเมชันและโมเดลเข้า Roblox"], used: [["คลิปแอนิเมชัน", "reel"], ["โมเดล", "models"]] },
+    html: { title: "HTML", desc: "เขียนโครงหน้าเว็บให้เนื้อหาเป็นระเบียบและอ่านง่าย",
+      can: ["วางโครงหน้าเว็บด้วยแท็กที่ถูกความหมาย", "ทำเมนู ลิงก์ และปุ่ม", "หน้าพอร์ตโฟลิโอที่กำลังดูอยู่นี้"], used: [["หน้านี้", "top"]] },
+    css: { title: "CSS", desc: "แต่งหน้าเว็บให้ดูดี ขยับได้ และใช้ได้ทั้งมือถือและคอม",
+      can: ["จัดเลย์เอาต์ด้วย Grid และ Flexbox", "ทำแอนิเมชันบนเว็บด้วย keyframes และ transition", "ทำหน้าเว็บให้ปรับตามขนาดจอ"], used: [["หน้านี้", "top"]] }
+  };
+  const graph = $("#graph"), glabel = $("#glabel"), pbody = $("#pbody");
+  const GX0 = 40, GX1 = 560, GY0 = 175, GY1 = 45;
+  let curve = CURVES.anim, curvePath = null, runner = null, cLen = 0;
+  function drawGraph(key) {
+    curve = CURVES[key];
+    let grid = "";
+    for (let x = 0; x <= 600; x += 40) grid += `<line class="gl" x1="${x}" y1="0" x2="${x}" y2="210"/>`;
+    for (let y = 5; y <= 210; y += 40) grid += `<line class="gl" x1="0" y1="${y}" x2="600" y2="${y}"/>`;
+    grid += `<line class="gl mid" x1="0" y1="${GY0}" x2="600" y2="${GY0}"/><line class="gl mid" x1="0" y1="${GY1}" x2="600" y2="${GY1}"/>`;
+    let d = "";
+    const N = 160;
+    for (let i = 0; i <= N; i++) { const t = i / N; d += (i ? "L" : "M") + (GX0 + (GX1 - GX0) * t).toFixed(1) + "," + (GY0 - (GY0 - GY1) * curve.f(t)).toFixed(1); }
+    const keys = curve.keys.map(k => `<rect class="kp" x="${GX0 + (GX1 - GX0) * k - 6}" y="${GY0 - (GY0 - GY1) * curve.f(k) - 6}" width="12" height="12" transform="rotate(45 ${GX0 + (GX1 - GX0) * k} ${GY0 - (GY0 - GY1) * curve.f(k)})"/>`).join("");
+    graph.innerHTML = grid + `<path class="curve" d="${d}" style="--cc:${curve.col}"/>` + keys + `<circle class="runner" r="6" style="--cc:${curve.col}"/>`;
+    curvePath = graph.querySelector(".curve"); runner = graph.querySelector(".runner"); cLen = curvePath.getTotalLength();
+    if (!reduce) {
+      curvePath.style.strokeDasharray = cLen; curvePath.style.strokeDashoffset = cLen;
+      curvePath.getBoundingClientRect();
+      curvePath.style.transition = "stroke-dashoffset .9s cubic-bezier(.6,0,.2,1)"; curvePath.style.strokeDashoffset = 0;
+    }
+    glabel.innerHTML = `Graph Editor · <b>${curve.name}</b>`;
+  }
+  const tabs = [...document.querySelectorAll(".skill-btn")];
+  function select(btn, focus) {
+    tabs.forEach(t => { const on = t === btn; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+    if (focus) btn.focus();
+    const k = btn.dataset.skill, s = SKILLS[k];
+    $("#props").setAttribute("aria-labelledby", btn.id);
+    pbody.classList.remove("swap"); void pbody.offsetWidth;
+    pbody.innerHTML = `<h3>${s.title}</h3><p class="desc">${s.desc}</p><div><h4>ทำอะไรได้</h4><ul class="can">${s.can.map(c => `<li>${c}</li>`).join("")}</ul></div>` +
+      `<div><h4>ดูงานจริง</h4><div class="used">${s.used.map(([n, id]) => `<a href="#${id}">${n}</a>`).join("")}</div></div>`;
+    pbody.classList.add("swap");
+    drawGraph(k);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); select(tabs[(i + (e.key === "ArrowDown" ? 1 : tabs.length - 1)) % tabs.length], true); }
+    });
+  });
+  drawGraph("anim");
+
+  $("#toTop").addEventListener("click", () => scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }));
+
+  /* ---------- Main loop ---------- */
+  function resize() { sizeBg(); buildPath(); onScroll(); }
+  addEventListener("resize", resize);
+  resize();
+  drawGizmo();
+
+  const hero = $("#hero");
+  let heroVisible = true;
+  new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; }).observe(hero);
+
+  function frame(t) {
+    mx += (tmx - mx) * 0.08; my += (tmy - my) * 0.08;
+    if (heroVisible) {
+      root.style.setProperty("--mx", mx.toFixed(3)); root.style.setProperty("--my", my.toFixed(3));
+      drawBg(t); drawOrbs(t); drawGizmo();
+      if (pathEl && pathLen) {
+        const p = ((t * 0.00011) % 1), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const pt = pathEl.getPointAtLength(e * pathLen);
+        rider.style.transform = `translate(${pt.x}px, ${pt.y}px) rotate(45deg)`;
+      }
+    }
+    // marquee: base drift plus scroll velocity, skewed by speed
+    const dy = scrollY - lastY; lastY = scrollY;
+    vel += (dy - vel) * 0.1;
+    mOff += 0.6 + Math.abs(vel) * 0.5;
+    const w1 = m1.scrollWidth / 4, w2 = m2.scrollWidth / 4, sk = clamp(vel * 0.4, -12, 12);
+    m1.style.transform = `translateX(${-(mOff % w1)}px) skewX(${-sk}deg)`;
+    m2.style.transform = `translateX(${-w2 + (mOff % w2)}px) skewX(${sk}deg)`;
+    // cursor
+    if (cur.isConnected) {
+      cx += (px - cx) * 0.18; cy += (py - cy) * 0.18;
+      cur.style.transform = `translate(${cx}px, ${cy}px) rotate(45deg)`; dot.style.transform = `translate(${px}px, ${py}px)`;
+    }
+    players.forEach(p => p.tick());
+    if (runner && cLen) {
+      const q = (t * 0.0003) % 1.25, u = Math.min(1, q);
+      const x = GX0 + (GX1 - GX0) * u, y = GY0 - (GY0 - GY1) * curve.f(u);
+      runner.setAttribute("cx", x); runner.setAttribute("cy", y);
+    }
+    requestAnimationFrame(frame);
+  }
+  if (reduce) {
+    drawBg(0); drawOrbs(0);
+    if (pathEl) { const pt = pathEl.getPointAtLength(pathLen * .45); rider.style.transform = `translate(${pt.x}px, ${pt.y}px) rotate(45deg)`; }
+    const slow = () => { players.forEach(p => p.tick()); requestAnimationFrame(slow); };
+    requestAnimationFrame(slow);
+  } else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
