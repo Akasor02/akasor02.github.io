@@ -9,7 +9,7 @@ window.GIFT = {
   // youtubeId is the part after "watch?v=" in a YouTube link.
   music: {
     youtubeId: "NdDeWJRWsqY",   // Earned It (Fifty Shades Of Grey) · The Weeknd — label-provided audio
-    start: 27,                  // 0:27
+    start: 0,                   // seconds to start from (0 = beginning)
     label: "เพลงให้หมูเดีย ♪"
   },
 

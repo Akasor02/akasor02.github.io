@@ -35,11 +35,17 @@
     }));
   }
 
-  /* ---------- music: YouTube IFrame API, shown as a spinning CD ---------- */
+  /* ---------- music: YouTube IFrame API, shown as a spinning CD ----------
+     Browsers never allow sound before the visitor's first tap, so:
+     the song loads and plays silently in the background as soon as the page opens,
+     and the envelope tap (her first tap) rewinds it to the start and turns the sound on.
+     Anything that goes wrong here is caught, so the gift itself always opens. */
   const music = $("#music"), cd = $("#cd"), tag = $("#musicTag");
   const M = G.music;
+  const START = (M && M.start) || 0;
   const label = (M && M.label) || "เพลงให้หมูเดีย ♪";
-  let yt = null, ytReady = false, wantPlay = false, playing = false, tagTimer = 0;
+  let yt = null, ytReady = false, tapped = false, playing = false, tagShown = false, tagTimer = 0;
+  const safe = fn => { try { fn(); } catch (err) { console.warn("music:", err); } };
 
   const showTag = (text, ms) => {
     tag.textContent = text;
@@ -52,54 +58,66 @@
     music.classList.toggle("playing", on);
     cd.setAttribute("aria-label", on ? "หยุดเพลง" : "เปิดเพลง");
   };
+  // is the song actually playing with sound?
+  const checkAudible = () => safe(() => {
+    if (!ytReady) return;
+    const on = yt.getPlayerState() === YT.PlayerState.PLAYING && !yt.isMuted();
+    setPlaying(on);
+    if (on) {
+      music.classList.remove("hint");
+      if (!tagShown) { tagShown = true; showTag(label, 3200); }
+    }
+  });
+  const unmuteAndPlay = fromStart => {
+    if (fromStart) yt.seekTo(START, true);
+    yt.unMute();
+    yt.setVolume(100);
+    yt.playVideo();
+    setTimeout(checkAudible, 700);
+  };
 
-  if (M && M.youtubeId) {
-    window.onYouTubeIframeAPIReady = () => {
+  if (M && M.youtubeId && music) {
+    window.onYouTubeIframeAPIReady = () => safe(() => {
       yt = new YT.Player("ytFrame", {
         width: 200, height: 113, videoId: M.youtubeId,
-        playerVars: { start: M.start || 0, playsinline: 1, rel: 0, controls: 0 },
+        playerVars: { start: START, autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0 },
         events: {
-          onReady: () => { ytReady = true; if (wantPlay) yt.playVideo(); },
-          onStateChange: e => {
-            const S = YT.PlayerState;
-            if (e.data === S.PLAYING) {
-              const first = !playing && !music.dataset.played;
-              music.dataset.played = "1";
-              setPlaying(true);
-              music.classList.remove("hint");
-              if (first) showTag(label, 3200); else music.classList.remove("tagshow");
-            } else if (e.data === S.PAUSED) {
-              setPlaying(false);
-            } else if (e.data === S.ENDED) {        // loop back to the chosen part
-              yt.seekTo(M.start || 0, true); yt.playVideo();
-            }
-          }
+          onReady: () => safe(() => {
+            ytReady = true;
+            if (tapped) unmuteAndPlay(true);
+            else { yt.mute(); yt.playVideo(); }          // warm up silently until the first tap
+          }),
+          onStateChange: e => safe(() => {
+            if (e.data === YT.PlayerState.ENDED) { yt.seekTo(START, true); yt.playVideo(); return; }
+            if (tapped) checkAudible();
+          })
         }
       });
-    };
+    });
     const s = document.createElement("script");
     s.src = "https://www.youtube.com/iframe_api";
     s.onerror = () => music.remove();   // offline or blocked: the gift still works without music
     document.head.appendChild(s);
-  } else {
+  } else if (music) {
     music.remove();
   }
 
+  // called inside the envelope tap, so phones treat it as the visitor starting the sound
   function startMusic() {
-    if (!music.isConnected) return;
+    if (!music || !music.isConnected || tapped) return;
+    tapped = true;
     music.classList.add("show");
-    wantPlay = true;
-    if (ytReady) yt.playVideo();
-    // some phones refuse sound until the player itself is tapped: ask for one tap on the CD
-    setTimeout(() => {
+    if (ytReady) unmuteAndPlay(true);
+    // a few phones still refuse: then one tap on the CD starts it
+    setTimeout(() => safe(() => {
       if (!playing && music.isConnected) { music.classList.add("hint"); showTag("แตะแผ่นเพื่อเปิดเพลง"); }
-    }, 2500);
+    }), 2600);
   }
-  cd.addEventListener("click", () => {
+  if (cd) cd.addEventListener("click", () => safe(() => {
     if (!ytReady) return;
-    if (playing) { yt.pauseVideo(); music.classList.remove("tagshow"); }
-    else { music.classList.remove("hint"); yt.playVideo(); }
-  });
+    if (playing) { yt.pauseVideo(); music.classList.remove("tagshow"); setTimeout(checkAudible, 300); }
+    else { music.classList.remove("hint", "tagshow"); unmuteAndPlay(false); }
+  }));
 
   /* ---------- elements ---------- */
   const body = document.body;
@@ -117,7 +135,7 @@
   envHit.addEventListener("click", async () => {
     if (busy) return;
     busy = true;
-    startMusic();                         // must run inside the tap so phones allow sound
+    safe(startMusic);                     // must run inside the tap so phones allow sound
     envWrap.classList.add("opened");
     envHit.hidden = true;
     envHint.style.opacity = "0";
