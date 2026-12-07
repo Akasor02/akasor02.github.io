@@ -95,6 +95,7 @@
     window.onYouTubeIframeAPIReady = () => safe(() => {
       yt = new YT.Player("ytFrame", {
         width: 200, height: 113, videoId: id,
+        host: "https://www.youtube-nocookie.com",   // privacy-enhanced mode: no tracking cookies, usually fewer ads
         playerVars: { start: START, autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0 },
         events: {
           onReady: () => safe(() => {
