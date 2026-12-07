@@ -525,6 +525,46 @@ button { font: inherit; color: inherit; }
 .signoff.reveal { transition-delay: .5s; }
 .again.reveal { transition-delay: 1s; }
 
+/* ---------- music: a small paper card holding the YouTube player ---------- */
+.music {
+  position: fixed; z-index: 40;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity .6s var(--ease-soft), transform .6s var(--ease-out), visibility 0s linear .6s;
+}
+.music.show { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.music-card {
+  padding: 8px;
+  background: var(--paper);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  transform: rotate(-1.2deg);
+  transition: opacity .3s;
+}
+.music-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px 4px; }
+.music-label { font-size: 17px; line-height: 1.3; color: var(--ink-2); }
+.music-min {
+  appearance: none; border: 0; cursor: pointer;
+  min-height: 34px; padding: 0 14px; border-radius: 999px;
+  background: var(--mist); color: var(--ink);
+  font: 500 14px/1 var(--sans);
+}
+.music-min:hover { background: var(--mist-2); }
+.music-frame { width: 200px; height: 113px; border-radius: 3px; overflow: hidden; background: var(--mist-2); }
+.music-frame iframe { display: block; width: 200px; height: 113px; border: 0; }
+.music-pill {
+  position: absolute; right: 0; bottom: 0;
+  width: 48px; height: 48px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--press); color: #fff; font-size: 20px; line-height: 1;
+  box-shadow: 0 6px 14px -6px rgba(52, 67, 92, .55);
+  opacity: 0; visibility: hidden; transform: scale(.8);
+  transition: opacity .3s, transform .3s var(--ease-out);
+}
+/* collapsed = paused; the card stays in the page (iframe is never removed) */
+.music.min .music-card { opacity: 0; visibility: hidden; pointer-events: none; }
+.music.min .music-pill { opacity: 1; visibility: visible; transform: none; }
+
 /* Thai has no spaces: honour the line breaks written in config.js */
 .lead, .closing, .signoff, .card-title, .intro-line, .label-note { white-space: pre-line; }
 

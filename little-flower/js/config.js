@@ -4,6 +4,15 @@
    Thai text works everywhere (fonts are already loaded for it).
 ------------------------------------------------------------------- */
 window.GIFT = {
+  // Background music: a YouTube video, played from start (seconds).
+  // It starts when the envelope is tapped. Set music: null to turn it off.
+  // youtubeId is the part after "watch?v=" in a YouTube link.
+  music: {
+    youtubeId: "NdDeWJRWsqY",   // Earned It (Fifty Shades Of Grey) · The Weeknd — label-provided audio
+    start: 27,                  // 0:27
+    label: "เพลงให้หมูเดีย ♪"
+  },
+
   // Who it's for — shows on the envelope and the note.
   // Leave as "you" or put their name / nickname.
   to: "หมูเดีย",

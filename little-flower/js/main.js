@@ -35,6 +35,45 @@
     }));
   }
 
+  /* ---------- music (YouTube IFrame API) ---------- */
+  const music = $("#music");
+  const M = G.music;
+  let yt = null, ytReady = false, wantPlay = false;
+  if (M && M.youtubeId) {
+    if (M.label) $("#musicLabel").textContent = M.label;
+    window.onYouTubeIframeAPIReady = () => {
+      yt = new YT.Player("ytFrame", {
+        width: 200, height: 113, videoId: M.youtubeId,
+        playerVars: { start: M.start || 0, playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => { ytReady = true; if (wantPlay && !music.classList.contains("min")) yt.playVideo(); },
+          onStateChange: e => {           // loop back to the chosen part
+            if (e.data === YT.PlayerState.ENDED) { yt.seekTo(M.start || 0, true); yt.playVideo(); }
+          }
+        }
+      });
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.onerror = () => music.remove();   // offline or blocked: the gift still works without music
+    document.head.appendChild(tag);
+  } else {
+    music.remove();
+  }
+  function startMusic() {
+    if (!music.isConnected) return;
+    music.classList.add("show");
+    music.classList.remove("min");
+    wantPlay = true;
+    if (ytReady) yt.playVideo();
+  }
+  $("#musicMin").addEventListener("click", () => {
+    music.classList.add("min");
+    if (ytReady) yt.pauseVideo();
+    $("#musicPill").focus({ preventScroll: true });
+  });
+  $("#musicPill").addEventListener("click", startMusic);
+
   /* ---------- elements ---------- */
   const body = document.body;
   const intro = $("#intro");
@@ -51,6 +90,7 @@
   envHit.addEventListener("click", async () => {
     if (busy) return;
     busy = true;
+    startMusic();                         // must run inside the tap so phones allow sound
     envWrap.classList.add("opened");
     envHit.hidden = true;
     envHint.style.opacity = "0";
