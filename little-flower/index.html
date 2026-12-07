@@ -137,16 +137,13 @@
     <div class="burst" id="burst" aria-hidden="true"></div>
   </div>
 
-  <!-- ===================== MUSIC (YouTube player, shown while it plays) ===================== -->
+  <!-- ===================== MUSIC: a small spinning CD (YouTube player kept out of sight) ===================== -->
   <aside class="music" id="music" aria-label="เพลง">
-    <div class="music-card">
-      <div class="music-head">
-        <span class="hand music-label" id="musicLabel">เพลงให้หมูเดีย ♪</span>
-        <button class="music-min" id="musicMin" type="button" aria-label="ย่อและหยุดเพลง">ย่อ</button>
-      </div>
-      <div class="music-frame"><div id="ytFrame"></div></div>
-    </div>
-    <button class="music-pill" id="musicPill" type="button" aria-label="เปิดเพลง">♪</button>
+    <div class="yt-hold" aria-hidden="true"><div id="ytFrame"></div></div>
+    <span class="music-tag hand" id="musicTag" aria-live="polite">เพลงให้หมูเดีย ♪</span>
+    <button class="cd" id="cd" type="button" aria-label="เปิดเพลง">
+      <span class="cd-label" aria-hidden="true"><svg><use href="#bloom"/></svg></span>
+    </button>
   </aside>
 
   <!-- ===================== STORY ===================== -->

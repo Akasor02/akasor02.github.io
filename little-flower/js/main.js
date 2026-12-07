@@ -35,44 +35,71 @@
     }));
   }
 
-  /* ---------- music (YouTube IFrame API) ---------- */
-  const music = $("#music");
+  /* ---------- music: YouTube IFrame API, shown as a spinning CD ---------- */
+  const music = $("#music"), cd = $("#cd"), tag = $("#musicTag");
   const M = G.music;
-  let yt = null, ytReady = false, wantPlay = false;
+  const label = (M && M.label) || "เพลงให้หมูเดีย ♪";
+  let yt = null, ytReady = false, wantPlay = false, playing = false, tagTimer = 0;
+
+  const showTag = (text, ms) => {
+    tag.textContent = text;
+    music.classList.add("tagshow");
+    clearTimeout(tagTimer);
+    if (ms) tagTimer = setTimeout(() => music.classList.remove("tagshow"), ms);
+  };
+  const setPlaying = on => {
+    playing = on;
+    music.classList.toggle("playing", on);
+    cd.setAttribute("aria-label", on ? "หยุดเพลง" : "เปิดเพลง");
+  };
+
   if (M && M.youtubeId) {
-    if (M.label) $("#musicLabel").textContent = M.label;
     window.onYouTubeIframeAPIReady = () => {
       yt = new YT.Player("ytFrame", {
         width: 200, height: 113, videoId: M.youtubeId,
-        playerVars: { start: M.start || 0, playsinline: 1, rel: 0 },
+        playerVars: { start: M.start || 0, playsinline: 1, rel: 0, controls: 0 },
         events: {
-          onReady: () => { ytReady = true; if (wantPlay && !music.classList.contains("min")) yt.playVideo(); },
-          onStateChange: e => {           // loop back to the chosen part
-            if (e.data === YT.PlayerState.ENDED) { yt.seekTo(M.start || 0, true); yt.playVideo(); }
+          onReady: () => { ytReady = true; if (wantPlay) yt.playVideo(); },
+          onStateChange: e => {
+            const S = YT.PlayerState;
+            if (e.data === S.PLAYING) {
+              const first = !playing && !music.dataset.played;
+              music.dataset.played = "1";
+              setPlaying(true);
+              music.classList.remove("hint");
+              if (first) showTag(label, 3200); else music.classList.remove("tagshow");
+            } else if (e.data === S.PAUSED) {
+              setPlaying(false);
+            } else if (e.data === S.ENDED) {        // loop back to the chosen part
+              yt.seekTo(M.start || 0, true); yt.playVideo();
+            }
           }
         }
       });
     };
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    tag.onerror = () => music.remove();   // offline or blocked: the gift still works without music
-    document.head.appendChild(tag);
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.onerror = () => music.remove();   // offline or blocked: the gift still works without music
+    document.head.appendChild(s);
   } else {
     music.remove();
   }
+
   function startMusic() {
     if (!music.isConnected) return;
     music.classList.add("show");
-    music.classList.remove("min");
     wantPlay = true;
     if (ytReady) yt.playVideo();
+    // some phones refuse sound until the player itself is tapped: ask for one tap on the CD
+    setTimeout(() => {
+      if (!playing && music.isConnected) { music.classList.add("hint"); showTag("แตะแผ่นเพื่อเปิดเพลง"); }
+    }, 2500);
   }
-  $("#musicMin").addEventListener("click", () => {
-    music.classList.add("min");
-    if (ytReady) yt.pauseVideo();
-    $("#musicPill").focus({ preventScroll: true });
+  cd.addEventListener("click", () => {
+    if (!ytReady) return;
+    if (playing) { yt.pauseVideo(); music.classList.remove("tagshow"); }
+    else { music.classList.remove("hint"); yt.playVideo(); }
   });
-  $("#musicPill").addEventListener("click", startMusic);
 
   /* ---------- elements ---------- */
   const body = document.body;
