@@ -104,7 +104,8 @@
           onStateChange: e => safe(() => {
             if (e.data === YT.PlayerState.ENDED) { yt.seekTo(START, true); yt.playVideo(); return; }
             check();
-          })
+          }),
+          onError: () => music.remove()      // embedding not allowed or video removed
         }
       });
     });
