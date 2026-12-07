@@ -4,10 +4,11 @@
    Thai text works everywhere (fonts are already loaded for it).
 ------------------------------------------------------------------- */
 window.GIFT = {
-  // Background music: a YouTube video, played from start (seconds).
-  // It starts when the envelope is tapped. Set music: null to turn it off.
-  // youtubeId is the part after "watch?v=" in a YouTube link.
+  // Background music. It starts when the envelope is tapped. Set music: null to turn it off.
+  //   file:      an audio file in the "music" folder (no ads) — used first if set
+  //   youtubeId: a YouTube video instead (the part after "watch?v=")
   music: {
+    // file: "music/earned-it.mp3",
     youtubeId: "NdDeWJRWsqY",   // Earned It (Fifty Shades Of Grey) · The Weeknd — label-provided audio
     start: 0,                   // seconds to start from (0 = beginning)
     label: "เพลงให้หมูเดีย ♪"
